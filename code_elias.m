@@ -24,8 +24,9 @@
 run_T1 = false;
 run_T2 = false;
 run_T3 = false;
-run_T4 = true;
+run_T4 = false;
 run_T5 = false;
+run_T6 = true;
 
 % Choices from T2 and T3 (set these by hand once decided)
 Nx_chosen = 200;
@@ -191,13 +192,38 @@ end
 
 
 %==============================T6==============================
+%% T6: Treatment of Neumann boundary conditions
+if run_T6
 
+    % Two grids x three wall treatments. Only the grid and wall method change.
+    % Rows: grid (1 = 50 x 10, 2 = chosen grid)
+    % Columns: wall method (1 = wall1, 2 = wall2, 3 = wall3)
 
+    T6{1,1} = run_sim(50,        dt_chosen, 1, 1.0, 'wall1');
+    T6{1,2} = run_sim(50,        dt_chosen, 1, 1.0, 'wall2');
+    T6{1,3} = run_sim(50,        dt_chosen, 1, 1.0, 'wall3');
 
+    T6{2,1} = run_sim(Nx_chosen, dt_chosen, 1, 1.0, 'wall1');
+    T6{2,2} = run_sim(Nx_chosen, dt_chosen, 1, 1.0, 'wall2');
+    T6{2,3} = run_sim(Nx_chosen, dt_chosen, 1, 1.0, 'wall3');
+
+    % ---------- Display results ----------
+    grid_name = {'50 x 10', 'chosen grid'};
+
+    for g = 1:2
+        fprintf('\nT6: %s\n', grid_name{g});
+        fprintf('method   run time (s)   M/M0 at t = 1\n');
+        for w = 1:3
+            fprintf('wall%d   %12.3f   %13.4f\n', ...
+                    w, T6{g,w}.run_time, T6{g,w}.M_frac(end));
+        end
+    end
+
+end
 
 %% ===================== Local functions =====================
 
-function res = run_sim(Nx, dt, Pe, omega)
+function res = run_sim(Nx, dt, Pe, omega, wall)
 % RUN_SIM  Solves the 2D transient advection-diffusion equation
 %          using fully implicit backward Euler and Gauss-Seidel.
 %
@@ -205,8 +231,16 @@ function res = run_sim(Nx, dt, Pe, omega)
 %          dt    - dimensionless time step
 %          Pe    - Peclet number
 %          omega - relaxation factor
+%          wall  - wall treatment (optional, default 'wall1')
 %
 % Output:  res   - structure containing the results
+
+    % Wall treatment: 'wall1' = T1 ghost (default)
+    %                 'wall2' = second-order central ghost (Alternative 1)
+    %                 'wall3' = direct zero gradient (Alternative 2)
+    if nargin < 5
+        wall = 'wall1';
+    end
 
     %% Specify necessary parameters
 
@@ -335,37 +369,73 @@ function res = run_sim(Nx, dt, Pe, omega)
             for j = 1:ny
                 for i = 2:nx
 
-                    % Source term from the old time level
-                    b = C_old(j,i)/dt;
+                % Source term from the old time level
+                b = C_old(j,i)/dt;
 
-                    % Choose the equation based on the node position
-                    if i == nx && j == ny
-                        % Top-right corner (ghosts east and north)
+                % Choose the equation based on the node position
+                if i == nx && j == ny
+                    % ---------- Top-right corner ----------
+                    if strcmp(wall, 'wall1')
+                        % ghost north = C_P
                         C_GS = (aW(j)*C(j,i-1) + aS*C(j-1,i) + b) / (aP - aE(j) - aN);
-
-                    elseif i == nx && j == 1
-                        % Bottom-right corner (ghosts east and south)
-                        C_GS = (aW(j)*C(j,i-1) + aN*C(j+1,i) + b) / (aP - aE(j) - aS);
-
-                    elseif i == nx
-                        % Outlet (ghost east)
-                        C_GS = (aW(j)*C(j,i-1) + aN*C(j+1,i) + aS*C(j-1,i) + b) / (aP - aE(j));
-
-                    elseif j == ny
-                        % Top wall (ghost north)
-                        C_GS = (aE(j)*C(j,i+1) + aW(j)*C(j,i-1) + aS*C(j-1,i) + b) / (aP - aN);
-
-                    elseif j == 1
-                        % Bottom wall (ghost south)
-                        C_GS = (aE(j)*C(j,i+1) + aW(j)*C(j,i-1) + aN*C(j+1,i) + b) / (aP - aS);
-
-                    else
-                        % Interior node
-                        C_GS = (aE(j)*C(j,i+1) + aW(j)*C(j,i-1) + aN*C(j+1,i) + aS*C(j-1,i) + b) / aP;
+                    elseif strcmp(wall, 'wall2')
+                        % ghost north = C_S
+                        C_GS = (aW(j)*C(j,i-1) + (aN + aS)*C(j-1,i) + b) / (aP - aE(j));
+                    elseif strcmp(wall, 'wall3')
+                        % C_P = C_S
+                        C_GS = C(j-1,i);
                     end
 
-                    % Apply the relaxation factor and update in place
-                    C(j,i) = (1 - omega)*C(j,i) + omega*C_GS;
+                elseif i == nx && j == 1
+                    % ---------- Bottom-right corner ----------
+                    if strcmp(wall, 'wall1')
+                        % ghost south = C_P
+                        C_GS = (aW(j)*C(j,i-1) + aN*C(j+1,i) + b) / (aP - aE(j) - aS);
+                    elseif strcmp(wall, 'wall2')
+                        % ghost south = C_N
+                        C_GS = (aW(j)*C(j,i-1) + (aN + aS)*C(j+1,i) + b) / (aP - aE(j));
+                    elseif strcmp(wall, 'wall3')
+                        % C_P = C_N
+                        C_GS = C(j+1,i);
+                    end
+
+                elseif i == nx
+                    % ---------- Outlet (T1 treatment for all cases) ----------
+                    C_GS = (aW(j)*C(j,i-1) + aN*C(j+1,i) + aS*C(j-1,i) + b) / (aP - aE(j));
+
+                elseif j == ny
+                    % ---------- Top wall ----------
+                    if strcmp(wall, 'wall1')
+                        % ghost north = C_P
+                        C_GS = (aE(j)*C(j,i+1) + aW(j)*C(j,i-1) + aS*C(j-1,i) + b) / (aP - aN);
+                    elseif strcmp(wall, 'wall2')
+                        % ghost north = C_S
+                        C_GS = (aE(j)*C(j,i+1) + aW(j)*C(j,i-1) + (aN + aS)*C(j-1,i) + b) / aP;
+                    elseif strcmp(wall, 'wall3')
+                        % C_P = C_S
+                        C_GS = C(j-1,i);
+                    end
+
+                elseif j == 1
+                    % ---------- Bottom wall ----------
+                    if strcmp(wall, 'wall1')
+                        % ghost south = C_P
+                        C_GS = (aE(j)*C(j,i+1) + aW(j)*C(j,i-1) + aN*C(j+1,i) + b) / (aP - aS);
+                    elseif strcmp(wall, 'wall2')
+                        % ghost south = C_N
+                        C_GS = (aE(j)*C(j,i+1) + aW(j)*C(j,i-1) + (aN + aS)*C(j+1,i) + b) / aP;
+                    elseif strcmp(wall, 'wall3')
+                        % C_P = C_N
+                        C_GS = C(j+1,i);
+                    end
+
+                else
+                    % ---------- Interior node (unchanged) ----------
+                    C_GS = (aE(j)*C(j,i+1) + aW(j)*C(j,i-1) + aN*C(j+1,i) + aS*C(j-1,i) + b) / aP;
+                end
+
+                % Apply the relaxation factor and update in place
+                C(j,i) = (1 - omega)*C(j,i) + omega*C_GS;
 
                 end
             end
@@ -398,6 +468,12 @@ function res = run_sim(Nx, dt, Pe, omega)
             C_100 = C;
         end
 
+        % Print progress every 10% of the run
+        if mod(n, round(nt/10)) == 0
+            fprintf('  Nx = %d, dt = %g, Pe = %g, omega = %g, %s: %3.0f%% done\n', ...
+                    Nx, dt, Pe, omega, wall, 100*n/nt);
+        end
+
     end
 
     run_time = toc;   % stop the timer
@@ -415,13 +491,6 @@ function res = run_sim(Nx, dt, Pe, omega)
     res.iter_count = iter_count;
     res.total_iter = sum(iter_count);
     res.run_time   = run_time;
+    res.wall       = wall;
 
-
-    % Print progress every 10% of the run
-        if mod(n, round(nt/10)) == 0
-            fprintf('  Nx = %d, dt = %g, Pe = %g, omega = %g: %3.0f%% done\n', ...
-                    Nx, dt, Pe, omega, 100*n/nt);
-        end
 end
-
-
