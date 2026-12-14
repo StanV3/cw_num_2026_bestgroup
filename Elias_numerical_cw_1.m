@@ -21,11 +21,11 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 %% Choose which tasks to run
-run_T1 = true;
+run_T1 = false;
 run_T2 = false;
 run_T3 = false;
 run_T4 = false;
-run_T5 = false;
+run_T5 = true;
 
 % Choices from T2 and T3 (set these by hand once decided)
 Nx_chosen = 200;
