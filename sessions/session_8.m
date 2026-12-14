@@ -62,7 +62,7 @@ T_prev = T_initial *ones(nx,1); % this basically makes a matrix the size of matr
 
 %% Time loop
 time = 0;
-frame_id = 1; % no idea what this is
+frame_id = 1;
 
 %% using the last equation on the powerpoint (given? or no?)
 
