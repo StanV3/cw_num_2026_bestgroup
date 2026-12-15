@@ -1,4 +1,5 @@
 clear;clc;close all;
+set(groot, 'DefaultFigureColormap', turbo(256), 'DefaultAxesFontName', 'Times New Roman', 'DefaultAxesFontSize', 18, 'DefaultTextFontName', 'Times New Roman', 'DefaultLegendFontName', 'Times New Roman', 'DefaultColorbarFontName', 'Times New Roman')
 % CHEN40451 Courseowkr
 % Group members in Group 2:
 % Elias Rice - 11409169
@@ -18,32 +19,55 @@ clear;clc;close all;
 %       i=1      i=2     i=3   .......  i=nx-2  i=nx-1   i=nx
 %     (inlet)                                          (outlet)
 % ghost nodes are on the boundaries of the North, East and South Walls
+%
+% main function - run_sim(Nx, dt, Pe, omega, wall)
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% Choose which tasks to run
-run_T1 = false;
+%% Choose which tasks to run, set the task to 'true' or 'false'
+run_T1 = true;
 run_T2 = false;
 run_T3 = false;
-run_T4 = true;
+run_T4 = false;
 run_T5 = false;
 run_T6 = false;
 
 % Choices from T2 and T3 (set these by hand once decided)
-Nx_chosen = 200;
-dt_chosen = 0.00125;   % fill in after T3
+Nx_chosen = 200; % filled in after T2
+dt_chosen = 0.00125; % filled in after T3
 
 %=============================T1==============================
 if run_T1
-    %% T1: Test run: Pe = 1, 50 x 10 grid, dt = 0.005, omega = 1
+    %% T1: Pe = 1, 50 x 10 grid, dt = 0.005, omega = 1
+    %getting data to visualise the evolution of the cloud
+    
     res = run_sim(50, 0.005, 1, 1.0);
     
-    fprintf('Run time        = %.3f s\n', res.run_time);
-    fprintf('Mass remaining  = %.4f\n', res.M_frac(end));
-    fprintf('Peak at t=0.25  = %.4f\n', max(res.C_025(:)));
+    fprintf('Run time = %.3f s\n', res.run_time);
+    fprintf('Mass remaining = %.4f\n', res.M_frac(end));
+    fprintf('Peak at t=0.25 = %.4f\n', max(res.C_025(:)));
     
     % Snapshot names and times
-    snap_names  = {'C_000', 'C_025', 'C_050', 'C_100'};
-    snap_times  = [0, 0.25, 0.50, 1.00];
-    line_styles = {':', '-', '--', '-.'};
+    snap_names  = {'C_000', 'C_005','C_025', 'C_050', 'C_100'};
+    snap_times  = [0, 0.05, 0.25, 0.50, 1.00];
+    line_styles = {'-','-', '-', '-', '-'};
+    n_snap = numel(snap_names);
+    
+    %% Figure 0: full evolution
+    
+    %fig1 = figure('Name', 'T1 cloud evolution', 'Position', [50 50 900 1100]);
+    fig1 = figure('Name', 'T1 cloud evolution', 'Units', 'centimeters', 'Position', [2 2 16 20]);
+    tl = tiledlayout(n_snap, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
+    for s = 1:n_snap
+        C_s  = res.(snap_names{s});
+        C_pk = max(C_s(:)); % peak at this time
+        nexttile;
+        contourf(res.x, res.y, C_s/C_pk, linspace(0, 1, 21), 'LineStyle', 'none');
+        caxis([0 1]);
+        axis equal;  axis([0 5 -0.5 0.5]);
+        title(sprintf('t^* = %.2f,  peak C^* = %.3g', snap_times(s), C_pk));
+    end
+    xlabel(tl, 'x^*');  ylabel(tl, 'y^*');
+    cb = colorbar;  cb.Layout.Tile = 'east';  cb.Label.String = 'C^* / C^*_{max}(t^*)';
+    exportgraphics(fig1, 'T1_cloud_evolution.png', 'Resolution', 200);
     
     %% T1 Figure 1: initial condition at t* = 0 (compare with Figure 1 of the brief)
     figure('Name', 'T1 initial condition', 'Position', [100 100 800 250]);
@@ -77,20 +101,27 @@ if run_T1
     xlabel('x^*');
     print('T1_base_case_contours.png', '-dpng', '-r200');
     
-    %% T1 Figure 3: centreline profiles at t* = 0, 0.25, 0.50 and 1.00
-    figure('Name', 'T1 centreline profiles');
+    %% T1 Figure 3: centreline profiles at t* = 0, 0.05, 0.25, 0.50 and 1.00
+    fig3 = figure('Name', 'T1 centreline profiles');
+    labels = cell(n_snap, 1)
     hold on
-    labels = cell(4, 1);
-    for s = 1:4
+    %labels = cell(4, 1);
+    for s = 1:n_snap
+        % semilogy(res.x, res.(snap_names{s})(res.j_mid, :), 'LineWidth', 1.5);
+        % hold on
+        % labels{s} = sprintf('t^* = %.2f', snap_times(s));
         plot(res.x, res.(snap_names{s})(res.j_mid, :), line_styles{s}, 'LineWidth', 1.5);
         labels{s} = sprintf('t^* = %.2f', snap_times(s));
     end
     hold off
     grid on
-    xlabel('x^*');  ylabel('C^*(x^*, 0)');
+    ylim([0 1]);
+    xlabel('x^*');
+    ylabel('C^*(x^*, 0)');
     legend(labels, 'Location', 'northeast');
-    title('Centreline concentration (Pe = 1, 50 x 10)');
-    print('T1_centreline.png', '-dpng', '-r200');
+    legend boxoff
+    %title('Centreline concentration (Pe = 1, 50 x 10)');
+    exportgraphics(fig3, 'T1_centreline.png', 'Resolution', 200);
     
     %% T1 Figure 4: fraction of solute remaining against time
     figure('Name', 'T1 solute remaining');
@@ -304,7 +335,7 @@ if run_T3
     end
     levels = linspace(0, C_max, 21);
     
-    figure('Name', 'T3 contours', 'Position', [100 100 800 750]);
+    fig1 = figure('Name', 'T3 contours', 'Position', [100 100 800 750]);
     for k = 1:4
         subplot(4, 1, k);
         contourf(T3{k}.x, T3{k}.y, T3{k}.C_025, levels, 'LineStyle', 'none');
@@ -316,10 +347,12 @@ if run_T3
         title(sprintf('\\Deltat^* = %g, t^* = 0.25', dt_list(k)));
     end
     xlabel('x^*');
-    print('T3_contours.png', '-dpng', '-r200');
+    % print('T3_contours.png', '-dpng', '-r200');
+    exportgraphics(fig1, 'T3_contours.png','Resolution', 200);
     
     %% T3 Figure 2: centreline concentration at t* = 0.25 for every time step
-    figure('Name', 'T3 centreline');
+    
+    fig2 = figure('Name', 'T3 centreline');
     hold on
     labels = cell(4, 1);
     for k = 1:4
@@ -332,12 +365,12 @@ if run_T3
     ylabel('C^*(x^*, 0, 0.25)');
     legend(labels);
     title(sprintf('Centreline concentration at t^* = 0.25 (Pe = 1, %d x %d)', Nx_chosen, Nx_chosen/5));
-    print('T3_centreline.png', '-dpng', '-r200');
+    % print('T3_centreline.png', '-dpng', '-r200');
+    exportgraphics(fig2, 'T3_centreline.png','Resolution', 200);
     
     %% T3 Figure 3: E_time against dt* (log-log)
-    % The dashed line has slope 1: first-order behaviour follows it.
-    
-    figure('Name', 'T3 E_time against dt');
+    % The dashed line has slope 1 - for comapring the log log plot:
+    fig3 = figure('Name', 'T3 E_time against dt');
     loglog(dt_list(1:3), E_time, 'o-', 'LineWidth', 1.5);
     hold on
     loglog(dt_list(1:3), E_time(1)*dt_list(1:3)/dt_list(1), 'k--');
@@ -345,19 +378,20 @@ if run_T3
     grid on
     xlabel('\Deltat^*');
     ylabel('E_{time} (%)');
-    legend('E_{time}, equation (15)', 'slope 1', 'Location', 'northwest');
+    legend('E_{time}', 'slope 1', 'Location', 'northwest');
     title('Difference from \Deltat^*_{ref} = 0.000625');
-    print('T3_Etime_vs_dt.png', '-dpng', '-r200');
+    % print('T3_Etime_vs_dt.png', '-dpng', '-r200');
+    exportgraphics(fig3, 'T3_Etime_vs_dt.png','Resolution', 200);
     
     %% T3 Figure 4: run time against dt* (log-log)
     
-    figure('Name', 'T3 run time');
+    fig4 = figure('Name', 'T3 run time');
     loglog(dt_list, time_dt, 's-', 'LineWidth', 1.5);
     grid on
     xlabel('\Deltat^*');
     ylabel('Run time to t^* = 1 (s)');
     title('Computational time');
-    print('T3_run_time.png', '-dpng', '-r200');
+    exportgraphics(fig4, 'T3_run_time.png', 'Resolution', 200);
     
 end
 
@@ -429,24 +463,38 @@ if run_T4
         end
     end
     
+    % Figure: fraction of solute remaining against time
+    fig3 = figure('Name', 'T4 solute remaining');
+    hold on
+    for k = 1:3
+        plot(T4{k}.t, T4{k}.M_frac, line_styles{k}, 'LineWidth', 1.5);
+    end
+    hold off
+    xlabel('t^*');  ylabel('M^*(t^*) / M^*(0)');
+    legend(Pe_labels, 'Location', 'southwest');
+    ylim([0 1.05]);
+    grid on
+    exportgraphics(fig3, 'T4_fraction_solute_remaining_vs_time.png', 'Resolution', 200);
+    
     % Figure: contours, rows = Pe, columns = time
-    figure('Name', 'T4 contours');
-    tiledlayout(3, 3, 'TileSpacing', 'compact');
+    fig1 = figure('Name', 'T4 contours', 'Position', [50 50 1500 520]);
+    tl = tiledlayout(3, 3, 'TileSpacing', 'tight', 'Padding', 'compact');
     for k = 1:3
         for s = 1:3
             nexttile;
             contourf(T4{k}.x, T4{k}.y, T4{k}.(snap_names{s}), 30, 'LineStyle', 'none');
             caxis([0 cmax]); % common colour scale for every panel
             axis equal tight
-            xlabel('x^*');  ylabel('y^*');
             title(sprintf('%s, t^* = %.2f', Pe_labels{k}, snap_times(s)));
         end
     end
+    xlabel(tl, 'x^*');  ylabel(tl, 'y^*');     % one shared label per axis
     cb = colorbar;  cb.Layout.Tile = 'east';  cb.Label.String = 'C^*';
+    exportgraphics(fig1, 'T4_contours_Pe_time.png', 'Resolution', 200);
     
     % Figure: centreline profiles, one panel per time, three Pe on each
-    figure('Name', 'T4 centreline profiles');
-    tiledlayout(1, 3, 'TileSpacing', 'compact');
+    fig2 = figure('Name', 'T4 centreline profiles', 'Position', [50 50 1500 420]);
+    tiledlayout(1, 3, 'TileSpacing', 'compact', 'Padding', 'compact');
     for s = 1:3
         nexttile;
         hold on
@@ -459,18 +507,7 @@ if run_T4
         legend(Pe_labels, 'Location', 'northeast');
         grid on
     end
-    
-    % Figure: fraction of solute remaining against time
-    figure('Name', 'T4 solute remaining');
-    hold on
-    for k = 1:3
-        plot(T4{k}.t, T4{k}.M_frac, line_styles{k}, 'LineWidth', 1.5);
-    end
-    hold off
-    xlabel('t^*');  ylabel('M^*(t^*) / M^*(0)');
-    legend(Pe_labels, 'Location', 'southwest');
-    ylim([0 1.05]);
-    grid on
+    exportgraphics(fig2, 'T4_centreline_profiles.png', 'Resolution', 200);
 end
 
 %% T5
@@ -614,9 +651,7 @@ if run_T6
     % Columns: centreline t=0.25, centreline t=1.0, wall t=0.25, wall t=1.0
     
     figure('Name', 'T6 profiles', 'Position', [100 100 1400 600]);
-    
     col_title = {'Centreline, t^* = 0.25', 'Centreline, t^* = 1.0', 'Wall, t^* = 0.25',       'Wall, t^* = 1.0'};
-    
     for g = 1:2 % loop over grids
         for c = 1:4 % loop over the four panels in this row
             
@@ -655,6 +690,7 @@ if run_T6
             
         end
     end
+    print('T6_centreline_and_wall_profiles.png', '-dpng', '-r200');
     
     % using the same y-axis limits for the plots for comparison
     for c = 1:4
@@ -669,7 +705,6 @@ if run_T6
     % ---------- Figure B: fraction of solute remaining ----------
     
     figure('Name', 'T6 mass', 'Position', [100 100 1000 400]);
-    
     for g = 1:2
         
         subplot(1, 2, g);
@@ -686,9 +721,8 @@ if run_T6
         title(grid_label{g});
         ylim([0.5 1]);
         legend(method_name, 'Location', 'southwest');
-        
     end
-    
+    print('T6_fraction_remaining.png', '-dpng', '-r200');
     
     % ---------- Table: cost and mass for each run ----------
     fprintf('\nT6 summary\n');
@@ -718,14 +752,16 @@ function res = run_sim(Nx, dt, Pe, omega, wall)
 % 'wall1' = T1 ghost (default)
 % 'wall2' = second-order central ghost (Alternative 1)
 % 'wall3' = direct zero gradient (Alternative 2)
+
 if nargin < 5
     wall = 'wall1';
 end
+
 % Convert the wall option to a number once (faster than strcmp in the loop)
 % 'wall1' -> 1, 'wall2' -> 2, 'wall3' -> 3
 wall_id = str2double(wall(end));
 
-%% Specify necessary parameters
+%% necessary parameters
 % Specify the dimensionless length and width of the channel
 Lx = 5;
 Ly = 1;
@@ -742,7 +778,7 @@ nt = round(t_end/dt);
 % Specify the convergence tolerance
 tol = 1e-6;
 
-%% Construct the grid and the velocity profile
+%% grid and the velocity profile
 % Calculate the position of each node in the x and y directions
 x = linspace(0, Lx, nx)';
 y = linspace(-Ly/2, Ly/2, ny)';
@@ -754,17 +790,17 @@ j_mid = Ny/2 + 1;
 % u*(y*) = 1.5 * Pe * (1 - 4 y*^2)
 u = 1.5*Pe*(1 - 4*y.^2);
 
-%% Specify the initial condition
+%% initial condition
 
-% Specify the centre and radius of the solute cloud
+% centre and radius of the solute cloud
 xc = 0.9;
 yc = 0;
 R  = 0.2;
 
-% Initialise the concentration array (rows = y, columns = x)
+% concentration array (rows = y, columns = x)
 C = zeros(ny, nx);
 
-% Loop through every node and apply the circular cosine distribution
+% loop through every node and apply the circular cosine distribution
 for j = 1:ny
     for i = 1:nx
         % Radial distance from the centre of the cloud
@@ -777,13 +813,13 @@ for j = 1:ny
     end
 end
 
-%% Compute the initial mass of solute (2D trapezoidal rule)
+%% initial mass of solute (2D trapezoidal rule)
 
-% Specify the trapezoidal weights: 1/2 at the end points, 1 elsewhere
+% trapezoidal weights: 1/2 at the end points, 1 elsewhere
 wx = ones(nx,1); wx(1) = 0.5; wx(nx) = 0.5;
 wy = ones(ny,1); wy(1) = 0.5; wy(ny) = 0.5;
 
-% Sum the weighted concentrations over all nodes
+% sum the weighted concentrations over all nodes
 M0 = 0;
 for j = 1:ny
     for i = 1:nx
@@ -814,6 +850,7 @@ M_frac(1) = 1;
 iter_count = zeros(nt, 1);
 
 % Step numbers at which to save snapshots
+n_005 = round(0.05/dt); % early snapshot for task 1
 n_025 = round(0.25/dt);
 n_050 = round(0.50/dt);
 n_100 = round(1.00/dt);
@@ -919,7 +956,6 @@ for n = 1:nt
         error = max(abs(C(:) - C_prev(:))) / max(abs(C(:)));
         
     end
-    % --------------------------------------------------------
     
     % Record the number of iterations for this time step
     iter_count(n) = iterations;
@@ -942,6 +978,8 @@ for n = 1:nt
         C_100 = C;
     end
     
+    if n == n_005, C_005 = C; end %T1
+    
     % Print progress every 10% of the run
     if mod(n, round(nt/10)) == 0
         fprintf('  Nx = %d, dt = %g, Pe = %g, omega = %g, %s: %3.0f%% done\n', Nx, dt, Pe, omega, wall, 100*n/nt);
@@ -958,6 +996,7 @@ res.h = h;
 res.j_mid = j_mid;
 res.t = t;
 res.C_000 = C_000;
+res.C_005 = C_005; %T1
 res.C_025 = C_025;
 res.C_050 = C_050;
 res.C_100 = C_100;
