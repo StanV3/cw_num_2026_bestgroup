@@ -1,29 +1,29 @@
 clear;clc;close all;
-
-% Group members: [Full name 1], [Full name 2], [Full name 3]
-
+% CHEN40451 Courseowkr
+% Group members in Group 2:
+% Elias Rice - 11409169
+% Miram Mohammed - 11364502
+% Stanislav Valev - 11307044
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % The indexing of each node is as following:
-
-% (y direction)
-
-%  j=ny   ______________________________________________   upper wall
+% y direction - North and South of the centerline
+% x direction: axis parallel to the flow, From the West to the East
+%  j=ny    _______________________________________________ upper wall
 %  j=ny-1 |_______|_______|_______|_______|_______|_______|
 %    .    |_______|_______|_______|_______|_______|_______|
-%  j=mid  |- - - -|- - - -|- - - -|- - - -|- - - -|- - - -|   centreline
+%  j=mid  |- - - -|- - - -|- - - -|- - - -|- - - -|- - - -|centreline
 %    .    |_______|_______|_______|_______|_______|_______|
 %  j=2    |_______|_______|_______|_______|_______|_______|
-%  j=1    |_______|_______|_______|_______|_______|_______|   lower wall
+%  j=1    |_______|_______|_______|_______|_______|_______|lower wall
 %       i=1      i=2     i=3   .......  i=nx-2  i=nx-1   i=nx
 %     (inlet)                                          (outlet)
-%                                                    (x direction)
-
+% ghost nodes are on the boundaries of the North, East and South Walls
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 %% Choose which tasks to run
 run_T1 = false;
 run_T2 = false;
-run_T3 = false;
+run_T3 = true;
 run_T4 = false;
 run_T5 = false;
 run_T6 = false;
