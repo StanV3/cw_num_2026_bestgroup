@@ -1,4 +1,6 @@
-%clear;clc;close all;
+clear
+clc
+close all
 
 % Group members: [Full name 1], [Full name 2], [Full name 3]
 
@@ -24,8 +26,8 @@
 run_T1 = false;
 run_T2 = false;
 run_T3 = false;
-run_T4 = false;
-run_T5 = true;
+run_T4 = true;
+run_T5 = false;
 
 % Choices from T2 and T3 (set these by hand once decided)
 Nx_chosen = 200;
@@ -295,6 +297,7 @@ if run_T3
 end
 
 
+%% T4: Influence of the Peclet number
 if run_T4
     %% T4 Part 1: Run Pe = 1, 5 and 10 with the grid and time step from T2 and T3
     Pe_list = [1, 5, 10];
@@ -310,6 +313,15 @@ if run_T4
     
     %% T4 Part 2: Quantitative measures of the cloud for the discussion
     % peak C* on the centreline, its x* position, centroid x_c, spread sigma_x, M*/M*(0)
+    
+    % 2D trapezoidal weights (the grid is the same for every Pe)
+    nx_T4 = numel(T4{1}.x);
+    ny_T4 = numel(T4{1}.y);
+    wx_T4 = ones(1, nx_T4);  wx_T4([1 nx_T4]) = 0.5;
+    wy_T4 = ones(ny_T4, 1);  wy_T4([1 ny_T4]) = 0.5;
+    W = wy_T4*wx_T4;                        % weight at every node, same size as C
+    X = repmat(T4{1}.x(:)', ny_T4, 1);      % x* at every node
+    
     n_rows = 9;
     Pe_col = zeros(n_rows,1);  t_col = zeros(n_rows,1);  C_peak = zeros(n_rows,1);
     x_peak = zeros(n_rows,1);  x_cent = zeros(n_rows,1);  sig_x  = zeros(n_rows,1);
@@ -319,11 +331,18 @@ if run_T4
         for s = 1:3
             row = row + 1;
             C_snap = T4{k}.(snap_names{s});
+            
+            % Peak on the centreline and its position
             [C_peak(row), i_peak] = max(C_snap(T4{k}.j_mid, :));
-            [x_cent(row), sig_x(row)] = cloud_stats(T4{k}.x, T4{k}.y, C_snap);
+            x_peak(row) = T4{k}.x(i_peak);
+            
+            % Centroid and streamwise spread of the cloud (2D trapezoidal rule)
+            M_snap      = sum(sum(W.*C_snap));
+            x_cent(row) = sum(sum(W.*C_snap.*X)) / M_snap;
+            sig_x(row)  = sqrt(sum(sum(W.*C_snap.*(X - x_cent(row)).^2)) / M_snap);
+            
             Pe_col(row) = Pe_list(k);
             t_col(row)  = snap_times(s);
-            x_peak(row) = T4{k}.x(i_peak);
             M_rem(row)  = T4{k}.M_frac(round(snap_times(s)/dt_chosen) + 1);
         end
     end
@@ -347,12 +366,14 @@ if run_T4
     for k = 1:3
         for s = 1:3
             nexttile;
-            contour_panel(T4{k}.x, T4{k}.y, T4{k}.(snap_names{s}), cmax);
+            contourf(T4{k}.x, T4{k}.y, T4{k}.(snap_names{s}), 30, 'LineStyle', 'none');
+            caxis([0 cmax]);          % common colour scale for every panel
+            axis equal tight
+            xlabel('x^*');  ylabel('y^*');
             title(sprintf('%s, t^* = %.2f', Pe_labels{k}, snap_times(s)));
         end
     end
     cb = colorbar;  cb.Layout.Tile = 'east';  cb.Label.String = 'C^*';
-    save_fig(save_figs, 'T4_contours');
     
     % Figure: centreline profiles, one panel per time, three Pe on each
     figure('Name', 'T4 centreline profiles');
@@ -369,7 +390,6 @@ if run_T4
         legend(Pe_labels, 'Location', 'northeast');
         grid on
     end
-    save_fig(save_figs, 'T4_centreline');
     
     % Figure: fraction of solute remaining against time
     figure('Name', 'T4 solute remaining');
@@ -382,7 +402,6 @@ if run_T4
     legend(Pe_labels, 'Location', 'southwest');
     ylim([0 1.05]);
     grid on
-    save_fig(save_figs, 'T4_mass_remaining');
 end
 
 
