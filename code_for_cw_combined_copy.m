@@ -19,18 +19,17 @@ clear;clc;close all;
 %     (inlet)                                          (outlet)
 % ghost nodes are on the boundaries of the North, East and South Walls
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-
 %% Choose which tasks to run
 run_T1 = false;
 run_T2 = false;
-run_T3 = true;
-run_T4 = false;
+run_T3 = false;
+run_T4 = true;
 run_T5 = false;
 run_T6 = false;
 
 % Choices from T2 and T3 (set these by hand once decided)
 Nx_chosen = 200;
-dt_chosen = 0.000625;   % fill in after T3
+dt_chosen = 0.00125;   % fill in after T3
 
 %=============================T1==============================
 if run_T1
@@ -295,17 +294,14 @@ if run_T3
     E_time = zeros(3,1);   % relative difference (%) for the three larger time steps
     
     for k = 1:3
-        
         % Centreline profile at t* = 0.25 for this time step
         C_k = T3{k}.C_025(T3{k}.j_mid, :);
         
         % Equation (15)
         E_time(k) = sum(abs(C_k - C_ref)) / sum(abs(C_ref)) * 100;
-        
     end
     
     %% T3 Part 3: Computational time for all four time steps
-    
     time_dt = zeros(4,1);   % run time to reach t* = 1 (seconds)
     
     for k = 1:4
