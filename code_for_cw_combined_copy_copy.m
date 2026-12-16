@@ -22,13 +22,13 @@ clear;clc;close all;
 % main function - run_sim(Nx, dt, Pe, omega, wall)
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % for graphs
-set(groot, 'DefaultFigureColormap', turbo(256), 'DefaultAxesFontName', 'Times New Roman', 'DefaultAxesFontSize', 18, 'DefaultTextFontName', 'Times New Roman', 'DefaultLegendFontName', 'Times New Roman', 'DefaultColorbarFontName', 'Times New Roman')
+set(groot, 'DefaultFigureColormap', turbo(256), 'DefaultAxesFontName', 'Times New Roman', 'DefaultAxesFontSize', 25, 'DefaultTextFontName', 'Times New Roman', 'DefaultLegendFontName', 'Times New Roman', 'DefaultColorbarFontName', 'Times New Roman')
 %% Choose which tasks to run, set the task to 'true' or 'false'
 run_T1 = false;
 run_T2 = false;
-run_T3 = false;
+run_T3 = true;
 run_T4 = false;
-run_T5 = true;
+run_T5 = false;
 run_T6 = false;
 
 % Choices from T2 and T3 (set these by hand once decided)
@@ -70,17 +70,17 @@ if run_T1
     cb = colorbar;  cb.Layout.Tile = 'east';  cb.Label.String = 'C^* / C^*_{max}(t^*)';
     exportgraphics(fig1, 'T1_cloud_evolution.png', 'Resolution', 200);
     
-    % %% T1 Figure 1: initial condition at t* = 0 (compare with Figure 1 of the brief)
+    %% T1 Figure 1: initial condition at t* = 0 (compare with Figure 1 of the brief)
     % - this is not used in the report
-    % figure('Name', 'T1 initial condition', 'Position', [100 100 800 250]);
-    % contourf(res.x, res.y, res.C_000, linspace(0, 1, 21), 'LineStyle', 'none');
-    % axis equal
-    % axis([0 5 -0.5 0.5]);
-    % caxis([0 1]);
-    % cb = colorbar;  cb.Label.String = 'C^*';
-    % xlabel('x^*');  ylabel('y^*');
-    % title('Initial concentration, t^* = 0 (50 x 10 grid)');
-    % print('T1_initial_condition.png', '-dpng', '-r200');
+    figure('Name', 'T1 initial condition', 'Position', [100 100 800 250]);
+    contourf(res.x, res.y, res.C_000, linspace(0, 1, 21), 'LineStyle', 'none');
+    axis equal
+    axis([0 5 -0.5 0.5]);
+    caxis([0 1]);
+    cb = colorbar;  cb.Label.String = 'C^*';
+    xlabel('x^*');  ylabel('y^*');
+    title('Initial concentration, t^* = 0 (50 x 10 grid)');
+    print('T1_initial_condition.png', '-dpng', '-r200');
     
     %% T1 Figure 2: contours at t* = 0.25, 0.50 and 1.00 (same colour scale)
     % - this is not used in the report
