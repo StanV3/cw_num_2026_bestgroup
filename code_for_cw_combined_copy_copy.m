@@ -1,5 +1,4 @@
 clear;clc;close all;
-set(groot, 'DefaultFigureColormap', turbo(256), 'DefaultAxesFontName', 'Times New Roman', 'DefaultAxesFontSize', 18, 'DefaultTextFontName', 'Times New Roman', 'DefaultLegendFontName', 'Times New Roman', 'DefaultColorbarFontName', 'Times New Roman')
 % CHEN40451 Courseowkr
 % Group members in Group 2:
 % Elias Rice - 11409169
@@ -22,6 +21,8 @@ set(groot, 'DefaultFigureColormap', turbo(256), 'DefaultAxesFontName', 'Times Ne
 %
 % main function - run_sim(Nx, dt, Pe, omega, wall)
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% for graphs
+set(groot, 'DefaultFigureColormap', turbo(256), 'DefaultAxesFontName', 'Times New Roman', 'DefaultAxesFontSize', 18, 'DefaultTextFontName', 'Times New Roman', 'DefaultLegendFontName', 'Times New Roman', 'DefaultColorbarFontName', 'Times New Roman')
 %% Choose which tasks to run, set the task to 'true' or 'false'
 run_T1 = false;
 run_T2 = false;
@@ -69,37 +70,39 @@ if run_T1
     cb = colorbar;  cb.Layout.Tile = 'east';  cb.Label.String = 'C^* / C^*_{max}(t^*)';
     exportgraphics(fig1, 'T1_cloud_evolution.png', 'Resolution', 200);
     
-    %% T1 Figure 1: initial condition at t* = 0 (compare with Figure 1 of the brief)
-    figure('Name', 'T1 initial condition', 'Position', [100 100 800 250]);
-    contourf(res.x, res.y, res.C_000, linspace(0, 1, 21), 'LineStyle', 'none');
-    axis equal
-    axis([0 5 -0.5 0.5]);
-    caxis([0 1]);
-    cb = colorbar;  cb.Label.String = 'C^*';
-    xlabel('x^*');  ylabel('y^*');
-    title('Initial concentration, t^* = 0 (50 x 10 grid)');
-    print('T1_initial_condition.png', '-dpng', '-r200');
+    % %% T1 Figure 1: initial condition at t* = 0 (compare with Figure 1 of the brief)
+    % - this is not used in the report
+    % figure('Name', 'T1 initial condition', 'Position', [100 100 800 250]);
+    % contourf(res.x, res.y, res.C_000, linspace(0, 1, 21), 'LineStyle', 'none');
+    % axis equal
+    % axis([0 5 -0.5 0.5]);
+    % caxis([0 1]);
+    % cb = colorbar;  cb.Label.String = 'C^*';
+    % xlabel('x^*');  ylabel('y^*');
+    % title('Initial concentration, t^* = 0 (50 x 10 grid)');
+    % print('T1_initial_condition.png', '-dpng', '-r200');
     
     %% T1 Figure 2: contours at t* = 0.25, 0.50 and 1.00 (same colour scale)
-    C_max = 0;
-    for s = 2:4
-        C_max = max(C_max, max(res.(snap_names{s})(:)));
-    end
-    levels = linspace(0, C_max, 21);
+    % - this is not used in the report
+    % C_max = 0;
+    % for s = 2:4
+    %     C_max = max(C_max, max(res.(snap_names{s})(:)));
+    % end
+    % levels = linspace(0, C_max, 21);
     
-    figure('Name', 'T1 base case contours', 'Position', [100 100 800 600]);
-    for s = 2:4
-        subplot(3, 1, s-1);
-        contourf(res.x, res.y, res.(snap_names{s}), levels, 'LineStyle', 'none');
-        axis equal
-        axis([0 5 -0.5 0.5]);
-        caxis([0 C_max]);
-        cb = colorbar;  cb.Label.String = 'C^*';
-        ylabel('y^*');
-        title(sprintf('Pe = 1, t^* = %.2f', snap_times(s)));
-    end
-    xlabel('x^*');
-    print('T1_base_case_contours.png', '-dpng', '-r200');
+    % figure('Name', 'T1 base case contours', 'Position', [100 100 800 600]);
+    % for s = 2:4
+    %     subplot(3, 1, s-1);
+    %     contourf(res.x, res.y, res.(snap_names{s}), levels, 'LineStyle', 'none');
+    %     axis equal
+    %     axis([0 5 -0.5 0.5]);
+    %     caxis([0 C_max]);
+    %     cb = colorbar;  cb.Label.String = 'C^*';
+    %     ylabel('y^*');
+    %     title(sprintf('Pe = 1, t^* = %.2f', snap_times(s)));
+    % end
+    % xlabel('x^*');
+    % print('T1_base_case_contours.png', '-dpng', '-r200');
     
     %% T1 Figure 3: centreline profiles at t* = 0, 0.05, 0.25, 0.50 and 1.00
     fig3 = figure('Name', 'T1 centreline profiles');
@@ -150,7 +153,6 @@ if run_T2
     Pe_T2    = 1;
     omega_T2 = 1.0;
     
-    % MATLAB compiles run_sim the first time it is called, which makes the first run look slower than it is. If T1 has not already called run_sim, do one short warm-up call so the timings below are fair.
     if ~run_T1
         fprintf('\nT2: warm-up call (not timed) ...\n');
         run_sim(50, dt_T2, Pe_T2, omega_T2);
