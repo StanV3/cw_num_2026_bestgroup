@@ -23,9 +23,9 @@ set(groot, 'DefaultFigureColormap', turbo(256), 'DefaultAxesFontName', 'Times Ne
 % main function - run_sim(Nx, dt, Pe, omega, wall)
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Choose which tasks to run, set the task to 'true' or 'false'
-run_T1 = true;
+run_T1 = false;
 run_T2 = false;
-run_T3 = false;
+run_T3 = true;
 run_T4 = false;
 run_T5 = false;
 run_T6 = false;
@@ -383,13 +383,32 @@ if run_T3
     % print('T3_Etime_vs_dt.png', '-dpng', '-r200');
     exportgraphics(fig3, 'T3_Etime_vs_dt.png','Resolution', 200);
     
+    %% T3 Figure 3.1: E_time against dt*
+    fig = figure('Name', 'T3 E_time against dt', 'Position', [100 100 700 450]);
+    plot(dt_list(1:3), E_time, 'o-', 'LineWidth', 1.5, 'MarkerSize', 7);
+    grid on
+    xticks(sort(dt_list(1:3)));          % ticks only at 0.00125, 0.0025, 0.005
+    ax = gca;  ax.XAxis.Exponent = 0;    % show 0.0025, not 2.5 x 10^-3
+    xlabel('\Deltat^*');
+    ylabel('E_{time} (%)');
+    ylim([0 0.8]);
+    
+    % Write the value next to each point
+    for k = 1:3
+        text(dt_list(k), E_time(k) + 0.04, sprintf('%.2f %%', E_time(k)), ...
+            'HorizontalAlignment', 'center');
+    end
+    
+    exportgraphics(fig, 'T3_Etime_vs_dt.png', 'Resolution', 200);
+    
     %% T3 Figure 4: run time against dt* (log-log)
     
     fig4 = figure('Name', 'T3 run time');
-    loglog(dt_list, time_dt, 's-', 'LineWidth', 1.5);
+    plot(dt_list, time_dt, 's-', 'LineWidth', 1.5);
     grid on
     xlabel('\Deltat^*');
     ylabel('Run time to t^* = 1 (s)');
+    ylim([0 3.8]);
     title('Computational time');
     exportgraphics(fig4, 'T3_run_time.png', 'Resolution', 200);
     
